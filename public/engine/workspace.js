@@ -460,7 +460,7 @@ function view() {
     return `<div class="stack">${exBanner()}<div><h1>Documents</h1><p class="lede">Build each document once. Lendability keeps them consistent with your profile and warns you when they disagree.</p></div>
       <div class="seg">${DOCS.map(([k, l]) => `<button type="button" data-set="docTab" data-val="${k}" aria-pressed="${t === k}">${l}</button>`).join("")}</div>
       <div class="grid2"><div class="card stack"><h2>${esc(DOCS.find(d => d[0] === t)[1])}</h2><div>${ed}</div><div data-out="docTotals"></div></div>
-      <div class="card stack"><div class="row between"><h2>Lender-ready copy</h2><button class="btn sm" type="button" data-act="copy-doc">Copy</button></div><pre class="doc" data-out="doc" id="docPre"></pre></div></div></div>`;
+      <div class="card stack"><div class="row between"><h2>Lender-ready copy</h2><div class="row" style="gap:6px"><button class="btn sm" type="button" data-act="copy-doc">Copy</button><button class="btn ghost sm export-only" type="button" data-act="export-doc" data-fmt="pdf">PDF</button><button class="btn ghost sm export-only" type="button" data-act="export-doc" data-fmt="docx">Word</button></div></div><pre class="doc" data-out="doc" id="docPre"></pre></div></div></div>`;
   }
   if (r === "lenders") {
     const q = i => `<div class="card stack"><h3>${esc(S.quotes[i].name)}</h3><div class="fields">${field("Loan amount", `quotes.${i}.loan`)}${field("Rate %", `quotes.${i}.rate`)}${field("Points %", `quotes.${i}.points`)}${field("Lender fees $", `quotes.${i}.fees`)}${field("Term, months", `quotes.${i}.term`)}${field("Your hold, months", `quotes.${i}.hold`)}${field("Fee per draw $", `quotes.${i}.drawFee`)}${field("Number of draws", `quotes.${i}.draws`)}${field("Extension fee % per 3 months", `quotes.${i}.ext`)}
@@ -530,6 +530,8 @@ window.LendabilityWorkspace = {
     const NEW = {"docs.pfsA": {k: "", v: ""}, "docs.pfsL": {k: "", v: ""}, "docs.track": {addr: "", kind: "Flip", bought: "", price: "", rehab: "", out: "", sold: ""}, "docs.budget": {item: "", cost: ""}, "docs.rentroll": {unit: "", tenant: "", beds: "", start: "", end: "", rent: "", market: ""}, "loan.conditions": {t: "", s: "open"}};
     const aiNote = t => { const n = $("#aiNote"); if (n) n.textContent = t; };
     const AI = opts.ai || null;
+    const EXPORT = opts.exportDoc || null;
+    if (EXPORT) root.classList.add("has-export");
     if (AI) root.classList.add("has-ai");
 
     V.addEventListener("input", e => { const b = e.target.dataset.bind; if (!b) return; setP(S, b, e.target.value); if (b === "p.state") setP(S, b, e.target.value.toUpperCase().slice(0, 2)); refresh(); save(); });
@@ -546,6 +548,8 @@ window.LendabilityWorkspace = {
       if (a === "add") { getP(S, t.dataset.path).push({...NEW[t.dataset.path]}); render(); }
       if (a === "del") { getP(S, t.dataset.path).splice(+t.dataset.i, 1); render(); }
       if (a === "reset-plan") { S.docs.plan = ""; render(); }
+      if (a === "export-doc" && EXPORT) { const k = S.docTab || "pfs", lbl = (DOCS.find(d => d[0] === k) || [k, "Document"])[1], label = t.textContent; t.disabled = true; t.textContent = "Preparing...";
+        try { await EXPORT({ kind: k, title: lbl, text: $("#docPre").textContent, format: t.dataset.fmt }); t.textContent = label; } catch (err) { t.textContent = "Try again"; setTimeout(() => t.textContent = label, 1800); } t.disabled = false; }
       if (a === "copy-doc") { try { await navigator.clipboard.writeText($("#docPre").textContent); t.textContent = "Copied"; } catch (err) { t.textContent = "Select the text to copy"; } setTimeout(() => t.textContent = "Copy", 1800); }
       if (a === "polish-loe" && AI) { t.disabled = true; aiNote("Writing...");
         try { const r = await AI("Rewrite these facts as one or two clear, factual paragraphs for a business-purpose loan letter of explanation. Keep every fact and amount. Add nothing that is not stated. Plain, professional wording. Return only the paragraphs.\n\nTopic: " + LOE[S.docs.loe.topic].label + "\nFacts: " + S.docs.loe.facts);

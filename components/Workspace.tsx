@@ -12,6 +12,16 @@ async function callAI(input: unknown, opts: { json?: boolean; advisor?: boolean;
   return r.json();
 }
 
+async function exportDoc({ kind, title, text, format }: { kind: string; title: string; text: string; format: "pdf" | "docx" }) {
+  const { exportDocument, exportFileName, MIME } = await import("@/lib/docexport");
+  const bytes = await exportDocument(title, text, format);
+  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: MIME[format] }));
+  const a = document.createElement("a");
+  a.href = url; a.download = exportFileName(kind === "pfs" ? "financial-statement" : title, format);
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export function Workspace({ userId, initial, aiEnabled }: { userId: string; initial: unknown; aiEnabled: boolean }) {
   const el = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
@@ -24,6 +34,7 @@ export function Workspace({ userId, initial, aiEnabled }: { userId: string; init
       el: el.current,
       state: initial,
       ai: aiEnabled ? callAI : null,
+      exportDoc,
       save: async (s: unknown) => {
         const { error } = await supabase.from("workspaces").upsert({ user_id: userId, state: s });
         setStatus(error ? "Not saved. Check your connection." : "Saved");

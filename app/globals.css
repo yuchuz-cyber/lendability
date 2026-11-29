@@ -149,6 +149,8 @@ details.lesson dd{margin:0}
 .icon.on{background:var(--risk);color:#fff;border-color:var(--risk)}
 .ai-only,.tts-only,.mic-only{display:none !important}
 .has-ai .ai-only{display:inline-flex !important}
+.export-only{display:none !important}
+.has-export .export-only{display:inline-flex !important}
 
 
 .hero-cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
