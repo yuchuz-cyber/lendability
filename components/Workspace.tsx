@@ -2,6 +2,7 @@
 import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import type { EngineProgram } from "@/lib/lenders";
 
 type Mounted = { getState: () => unknown };
 declare global { interface Window { LendabilityWorkspace?: { mount: (o: object) => Mounted } } }
@@ -22,7 +23,7 @@ async function exportDoc({ kind, title, text, format }: { kind: string; title: s
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function Workspace({ userId, initial, aiEnabled }: { userId: string; initial: unknown; aiEnabled: boolean }) {
+export function Workspace({ userId, initial, aiEnabled, programs = [] }: { userId: string; initial: unknown; aiEnabled: boolean; programs?: EngineProgram[] }) {
   const el = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   const [status, setStatus] = useState("");
@@ -35,12 +36,13 @@ export function Workspace({ userId, initial, aiEnabled }: { userId: string; init
       state: initial,
       ai: aiEnabled ? callAI : null,
       exportDoc,
+      programs,
       save: async (s: unknown) => {
         const { error } = await supabase.from("workspaces").upsert({ user_id: userId, state: s });
         setStatus(error ? "Not saved. Check your connection." : "Saved");
       }
     });
-  }, [ready, initial, userId, aiEnabled]);
+  }, [ready, initial, userId, aiEnabled, programs]);
   return (
     <>
       <Script src="/engine/workspace.js" strategy="afterInteractive" onReady={() => setReady(true)} />

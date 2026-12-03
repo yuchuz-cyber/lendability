@@ -309,8 +309,8 @@ const LOE = {
 };
 
 /* ============================== published lender terms (snapshot, not live) ============================== */
-const SNAPSHOT_DATE = "November 24, 2026";
-const PUBLISHED = [
+let SNAPSHOT_DATE = "November 24, 2026";
+let PUBLISHED = [
   {lender: "Kiavi", program: "Fix-and-flip", product: "flip", rate: 7.75, rateText: "As low as 7.75%", pts: "Not published", lev: "Up to 100% of cost, 80% of ARV", fico: null, min: 100000, max: 5000000, speed: "Terms of 12, 18 or 24 months", note: "No hard credit pull or application fee. Third-party reviews report a minimum score of 660 to 680.", url: "https://www.kiavi.com/loans/fix-and-flip"},
   {lender: "Kiavi", program: "DSCR rental", product: "dscr", rate: 5.75, rateText: "Starting at 5.75% to 6%", pts: "Not published", lev: "Not captured", fico: null, min: null, max: null, speed: "Not published", note: "The starting rate differs between banners on Kiavi's own site.", url: "https://www.kiavi.com/learn"},
   {lender: "Lima One Capital", program: "Fix and flip", product: "flip", rate: null, rateText: "Not published", pts: "Not published", lev: "Up to 92.5% of cost, 75% of ARV", fico: null, min: null, max: 3000000, speed: "Close in as few as 10 days", note: "Non-recourse option. In-house construction management and servicing.", url: "https://www.limaone.com/"},
@@ -466,7 +466,7 @@ function view() {
     const q = i => `<div class="card stack"><h3>${esc(S.quotes[i].name)}</h3><div class="fields">${field("Loan amount", `quotes.${i}.loan`)}${field("Rate %", `quotes.${i}.rate`)}${field("Points %", `quotes.${i}.points`)}${field("Lender fees $", `quotes.${i}.fees`)}${field("Term, months", `quotes.${i}.term`)}${field("Your hold, months", `quotes.${i}.hold`)}${field("Fee per draw $", `quotes.${i}.drawFee`)}${field("Number of draws", `quotes.${i}.draws`)}${field("Extension fee % per 3 months", `quotes.${i}.ext`)}
       ${select("Interest charged on", `quotes.${i}.basis`, [["full", "Full loan from day one"], ["drawn", "Only what you have drawn"]])}${select("Prepayment penalty", `quotes.${i}.prepay`, [["none", "None"], ["3-2-1", "3-2-1"], ["5-4-3-2-1", "5-4-3-2-1"]])}${field("Year you expect to exit", `quotes.${i}.exitYear`)}</div></div>`;
     return `<div class="stack">${exBanner()}<div><h1>Lenders</h1><p class="lede">See which programs fit your file before you apply, then decode the quotes you receive.</p></div>
-      <div class="card stack"><div><h2>Lender search</h2><p class="note">Rates and terms real lenders publish, as of ${SNAPSHOT_DATE}.</p></div>
+      <div class="card stack"><div><h2>Lender search</h2><p class="note">Rates and terms real lenders publish, checked as of ${esc(SNAPSHOT_DATE)}. Each program shows its own date.</p></div>
         <div class="banner"><span><b>A dated snapshot, not a live feed.</b> Advertised rates are best-case starting points and change often. Blank fields use your profile. Confirm everything with the lender.</span></div>
         <div class="fields">${select("Loan type", "search.product", [["auto", "My deal type"], ["flip", "Fix and flip"], ["dscr", "DSCR rental"], ["ground", "Ground-up"], ["all", "All types"]])}${field("Credit score", "search.fico", {ph: String(num(S.p.fico) || "")})}${field("Loan amount", "search.loan", {ph: String(Math.round(sizeDeal(S).loan) || "")})}${field("Search lender or keyword", "search.q", {type: "text", ph: "no appraisal"})}${select("Sort by", "search.sort", [["rate", "Lowest advertised rate"], ["lender", "Lender name"]])}</div>
         <div data-out="search"></div></div>
@@ -500,7 +500,7 @@ OUT.search = () => {
   return `<p class="note" style="margin-bottom:10px">${R.rows.length} published ${names[R.product]} program${R.rows.length > 1 ? "s" : ""}. ${fit} with no published rule against a ${R.fico || "?"} score and a ${usd(R.loan)} loan.</p><div class="stack" style="gap:12px">` +
     R.rows.map(({r, fits, why}) => `<div class="lender ${fits ? "" : "no"}"><div class="row between"><h3>${esc(r.lender)} <span class="note" style="font-weight:500">${esc(r.program)}</span></h3>${fits ? "" : '<span class="pill risk">Outside published limits</span>'}</div>
       <div class="grid3 mini" style="margin:10px 0"><div><span class="note">Advertised rate</span><br><b class="num">${esc(r.rateText)}</b></div><div><span class="note">Points</span><br><b>${esc(r.pts)}</b></div><div><span class="note">Leverage</span><br><b>${esc(r.lev)}</b></div><div><span class="note">Minimum score</span><br><b class="num">${r.fico || "Not published"}</b></div><div><span class="note">Loan size</span><br><b class="num">${r.min || r.max ? (r.min ? usd(r.min) : "No minimum listed") + " to " + (r.max ? usd(r.max) : "not listed") : "Not published"}</b></div><div><span class="note">Speed and term</span><br><b>${esc(r.speed)}</b></div></div>
-      ${why.map(w => `<div class="chk no"><i>!</i><span>${esc(w)}</span></div>`).join("")}<p class="note" style="margin-top:6px">${esc(r.note)}</p><a class="src" href="${esc(r.url)}">Check current terms on the lender's site</a></div>`).join("") + "</div>";
+      ${why.map(w => `<div class="chk no"><i>!</i><span>${esc(w)}</span></div>`).join("")}<p class="note" style="margin-top:6px">${esc(r.note)}</p><p class="note">Terms as of ${esc(r.asOf || SNAPSHOT_DATE)}</p><a class="src" href="${esc(r.url)}">Check current terms on the lender's site</a></div>`).join("") + "</div>";
 };
 OUT.miniScore = () => { const a = assess(S); return a.ready ? a.score + " (" + esc(a.label) + ")" : "add your numbers"; };
 function currentStage() { for (let i = 0; i < STAGES.length; i++) if (!STAGES[i][1].every((_, j) => S.loan.done[(i + 1) + "-" + j])) return i + 1; return 7; }
@@ -509,6 +509,11 @@ function currentStage() { for (let i = 0; i < STAGES.length; i++) if (!STAGES[i]
 /* ============================== mount: production workspace ============================== */
 window.LendabilityWorkspace = {
   mount(opts) {
+    if (Array.isArray(opts.programs) && opts.programs.length) {
+      PUBLISHED = opts.programs;
+      const latest = opts.programs.reduce((a, r) => { const t = Date.parse(r.asOf); return isFinite(t) && t > a ? t : a; }, 0);
+      if (latest) SNAPSHOT_DATE = new Date(latest).toLocaleDateString("en-US", {year: "numeric", month: "long", day: "numeric"});
+    }
     const root = opts.el, $ = s => root.querySelector(s);
     root.innerHTML = `<nav class="tabs" id="tabs" aria-label="Workspace sections"></nav><div id="view" style="padding-top:20px"></div>
       <button class="fab ai-only" id="fab" type="button"><i></i>Ask the advisor</button>
