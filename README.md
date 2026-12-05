@@ -24,7 +24,7 @@ Borrower-side loan readiness for real estate investors: score, documents, lender
 5. `npm install && npm run build`.
 
 ## Tests
-`npm test` runs the credit report redaction tests (`lib/redact.ts`).
+`npm test` runs the redaction, document export, lender and access-rule tests. `supabase/checks/rls_isolation.sql` is a read-only check that a stranger and an anonymous visitor see no one else's data (run on staging, expect all zeros). `npm audit` must report 0 vulnerabilities.
 
 ## Credit reports
 No credit bureau integration. Users upload their own report; `lib/redact.ts` finds SSNs, dates of birth and account numbers in the browser, blacks them out, flattens pages to images and uploads only the redacted PDF after page-by-page confirmation. Scans without a text layer require the user to attest they redacted the file.
