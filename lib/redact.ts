@@ -28,6 +28,9 @@ const RE = {
   longNumber: /\b(?:\d[-\s]?){8,19}\b/g
 };
 
+// Lines are y/4 in page pixels at scale 2, so 12 units is roughly two rows of 10-12pt text.
+const MAX_HEADER_GAP = 12;
+
 /** Find which text items on a page hold sensitive data. Pure: tested without a browser. */
 export function findSensitive(items: Item[]): Hit[] {
   const hits = new Map<number, HitType>();
@@ -55,6 +58,25 @@ export function findSensitive(items: Item[]): Hit[] {
     if (RE.dobLabel.test(text)) mark(RE.date, "dob");
     if (RE.acctLabel.test(text)) mark(RE.acctToken, "account", m => digits(m) >= 4 && !/^(?:19|20)\d{2}$/.test(m.trim()));
     mark(RE.longNumber, "account", m => digits(m) >= 8);
+    }
+  }
+  // Table layouts: the label is a column header on the line above and the value sits
+  // below it in the same column (common on Equifax and TransUnion reports).
+  const order = [...lines.keys()].sort((a, b) => a - b);
+  const digitCount = (s: string) => (s.match(/\d/g) || []).length;
+  const full = (re: RegExp, s: string) => { re.lastIndex = 0; const m = re.exec(s); return !!m && m[0].length >= s.replace(/\s/g, "").length * 0.6; };
+  for (let k = 1; k < order.length; k++) {
+    const above = order[k - 1], here = order[k];
+    if (here - above > MAX_HEADER_GAP) continue;
+    for (const i of lines.get(here)!) {
+      if (hits.has(i)) continue;
+      const it = items[i], s = it.str.trim();
+      const headers = lines.get(above)!.map(j => items[j]).filter(h => h.x < it.x + it.w && it.x < h.x + h.w);
+      for (const h of headers) {
+        if (RE.dobLabel.test(h.str) && full(RE.date, s)) { hits.set(i, "dob"); break; }
+        if (RE.ssnLabel.test(h.str) && (digitCount(s) >= 4 || /[x*•#]{3}/i.test(s)) && /^[0-9xX*•#\-\s]+$/.test(s)) { hits.set(i, "ssn"); break; }
+        if (RE.acctLabel.test(h.str) && digitCount(s) >= 4 && /^[0-9xX*•#\-\s]+$/.test(s) && !/^(?:19|20)\d{2}$/.test(s)) { hits.set(i, "account"); break; }
+      }
     }
   }
   return [...hits.entries()].map(([item, type]) => ({ item, type }));
