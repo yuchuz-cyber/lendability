@@ -2,6 +2,7 @@ import Link from "next/link";
 import { DocList } from "@/components/DocList";
 import { createClient } from "@/lib/supabase/server";
 import { PLANS, SUPPORT_EMAIL } from "@/lib/config";
+import { accessFor } from "@/lib/entitlements";
 
 export const metadata = { title: "Account" };
 
@@ -16,12 +17,15 @@ export default async function Account() {
   const plan = profile?.plan ?? "trial";
   const trialEnds = profile?.trial_ends_at ? new Date(profile.trial_ends_at).toLocaleDateString("en-US", { dateStyle: "medium" }) : "";
   const P = PLANS.find(p => p.id === plan);
+  const access = accessFor(profile);
   return (
     <div className="stack" style={{ paddingTop: 20 }}>
       <div><h1>Account</h1><p className="lede">Signed in as {user!.email}.</p></div>
       <div className="card stack">
         <div className="row between"><div><span className="eyebrow">Plan</span><h2>{plan === "trial" ? "Free trial (everything included)" : P?.name ?? plan}</h2></div>{plan === "trial" && <span className="pill">Ends {trialEnds}</span>}</div>
-        <p className="note">Paid plans open at launch. During the soft launch your trial includes every feature and no card is on file, so there is nothing to cancel or be charged. <Link href="/help/plans">How plans work</Link> · <Link href="/help/cancel">How to cancel</Link></p>
+        {access.billing && plan === "trial" && !access.trialActive && <p className="note"><strong>Your free trial has ended.</strong> Choose a plan to keep using the workspace. Your documents stay in your vault either way.</p>}
+        {access.billing && plan === "canceled" && <p className="note"><strong>Your plan is canceled.</strong> Your documents stay in your vault until you ask us to delete them.</p>}
+        {!access.billing && <p className="note">Paid plans open at launch. During the soft launch your trial includes every feature and no card is on file, so there is nothing to cancel or be charged. <Link href="/help/plans">How plans work</Link> · <Link href="/help/cancel">How to cancel</Link></p>}
       </div>
       <div className="card stack">
         <h2>My documents</h2>

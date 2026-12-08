@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { accessFor, can } from "@/lib/entitlements";
 
 const DAILY_LIMIT = 60;
 const SYSTEM = `You are the Lendability advisor, a guide for real estate investors preparing business-purpose fix-and-flip, ground-up construction and DSCR rental loans. Speak like an experienced loan broker: direct, specific, plain words, under 120 words unless asked for more.
@@ -13,6 +14,9 @@ export async function POST(req: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Sign in first" }, { status: 401 });
+
+  const { data: profile } = await supabase.from("profiles").select("plan, trial_ends_at").eq("id", user.id).maybeSingle();
+  if (!can(accessFor(profile), "advisor")) return NextResponse.json({ error: "Your plan does not include the advisor" }, { status: 402 });
 
   const since = new Date(Date.now() - 864e5).toISOString();
   const { count } = await supabase.from("activity_log").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("action", "ai_call").gte("created_at", since);
