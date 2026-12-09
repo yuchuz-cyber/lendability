@@ -517,8 +517,8 @@ window.LendabilityWorkspace = {
     const root = opts.el, $ = s => root.querySelector(s);
     root.innerHTML = `<nav class="tabs" id="tabs" aria-label="Workspace sections"></nav><div id="view" style="padding-top:20px"></div>
       <button class="fab ai-only" id="fab" type="button"><i></i>Ask the advisor</button>
-      <section class="sheet" id="sheet" aria-label="Advisor"><header><b>Advisor</b><button class="xbtn" id="closeSheet" type="button" aria-label="Close advisor">&times;</button></header>
-      <div class="msgs" id="msgs"></div><form class="ask" id="askForm"><input id="askInput" placeholder="Ask about your file, a term, or a next step" autocomplete="off"><button class="btn" type="submit">Send</button></form></section>`;
+      <section class="sheet" id="sheet" aria-label="Advisor"><header><b>Advisor</b><span class="vctl">${opts.voice && opts.ai ? '<button class="vbtn" id="listenBtn" type="button" aria-pressed="false" title="Read answers aloud">Listen</button><button class="vbtn stop" id="stopBtn" type="button" hidden>Stop</button>' : ""}<button class="xbtn" id="closeSheet" type="button" aria-label="Close advisor">&times;</button></span></header>
+      <div class="msgs" id="msgs"></div><form class="ask" id="askForm"><input id="askInput" placeholder="Ask about your file, a term, or a next step" autocomplete="off">${opts.voice && opts.ai ? '<button class="vbtn" id="micBtn" type="button" aria-pressed="false" aria-label="Speak your question">Speak</button>' : ""}<button class="btn" type="submit">Send</button></form></section>`;
     const V = $("#view");
     if (opts.state && opts.state.p && opts.state.docs && opts.state.quotes && opts.state.loan) {
       const d = exampleState(); S = opts.state; ["search"].forEach(k => { S[k] = Object.assign({}, d[k], S[k] || {}); });
@@ -574,7 +574,49 @@ window.LendabilityWorkspace = {
     const drawChat = () => { msgs.innerHTML = ""; const all = S.chat.length ? S.chat : [{role: "assistant", content: "I can explain your score, a red flag, a loan term, or what to do next. I give education, not loan offers or legal advice."}];
       all.forEach(m => { const d = document.createElement("div"); d.className = "msg " + (m.role === "user" ? "u" : "a"); d.textContent = m.content; msgs.appendChild(d); }); msgs.scrollTop = msgs.scrollHeight; };
     $("#fab").addEventListener("click", () => { $("#sheet").classList.add("open"); $("#fab").style.visibility = "hidden"; drawChat(); $("#askInput").focus(); });
-    $("#closeSheet").addEventListener("click", () => { $("#sheet").classList.remove("open"); $("#fab").style.visibility = ""; });
+    // Voice advisor: Listen reads each new answer aloud; Speak records a question
+    // (up to 45 seconds) and puts the transcript in the ask box to check before
+    // sending; Stop ends playback or throws the recording away.
+    let speakAnswer = null, stopVoice = () => {};
+    const VOICE = opts.voice && AI ? opts.voice : null;
+    if (VOICE) {
+      const PH = "Ask about your file, a term, or a next step", MAX_REC = 45;
+      const stopBtn = $("#stopBtn"), micBtn = $("#micBtn"), listenBtn = $("#listenBtn"), input = $("#askInput");
+      let audio = null, rec = null, recTimer = null, chunks = [], discard = false, listen = false;
+      const hint = t => { input.placeholder = t; setTimeout(() => { input.placeholder = PH; }, 3500); };
+      const showStop = () => { stopBtn.hidden = !(audio || (rec && rec.state === "recording")); };
+      const stopAudio = () => { if (audio) { audio.pause(); URL.revokeObjectURL(audio.src); audio = null; } showStop(); };
+      const stopRec = cancel => { clearTimeout(recTimer); if (rec && rec.state === "recording") { discard = !!cancel; rec.stop(); } };
+      stopVoice = () => { stopAudio(); stopRec(true); };
+      speakAnswer = async text => {
+        if (!listen) return; stopAudio();
+        try { const b = await VOICE.speak(text); if (!listen) return; audio = new Audio(URL.createObjectURL(b)); audio.onended = stopAudio; showStop(); await audio.play(); }
+        catch (err) { stopAudio(); hint(err && err.status === 429 ? "Daily voice limit reached." : "Couldn't play that answer."); }
+      };
+      listenBtn.addEventListener("click", () => { listen = !listen; listenBtn.setAttribute("aria-pressed", String(listen)); listenBtn.classList.toggle("on", listen); if (!listen) stopAudio(); });
+      stopBtn.addEventListener("click", stopVoice);
+      micBtn.addEventListener("click", async () => {
+        if (rec && rec.state === "recording") { stopRec(false); return; }
+        if (!navigator.mediaDevices || !window.MediaRecorder) { hint("Voice input isn't supported in this browser."); return; }
+        stopAudio();
+        let stream;
+        try { stream = await navigator.mediaDevices.getUserMedia({audio: true}); } catch (err) { hint("Microphone not available."); return; }
+        chunks = []; discard = false; rec = new MediaRecorder(stream);
+        rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+        rec.onstop = async () => {
+          stream.getTracks().forEach(t => t.stop());
+          const type = (rec.mimeType || "audio/webm").split(";")[0]; rec = null;
+          micBtn.textContent = "Speak"; micBtn.setAttribute("aria-pressed", "false"); micBtn.classList.remove("on"); showStop();
+          if (discard || !chunks.length) return;
+          input.placeholder = "Transcribing...";
+          try { const t = await VOICE.transcribe(new Blob(chunks, {type})); input.placeholder = PH; if (t) { input.value = (input.value ? input.value + " " : "") + t; input.focus(); } else hint("Didn't catch that. Try again or type."); }
+          catch (err) { hint(err && err.status === 429 ? "Daily voice limit reached." : "Couldn't hear that. Try again or type."); }
+        };
+        rec.start(); micBtn.textContent = "Done"; micBtn.setAttribute("aria-pressed", "true"); micBtn.classList.add("on"); showStop();
+        recTimer = setTimeout(() => stopRec(false), MAX_REC * 1000);
+      });
+    }
+    $("#closeSheet").addEventListener("click", () => { stopVoice(); $("#sheet").classList.remove("open"); $("#fab").style.visibility = ""; });
     $("#askForm").addEventListener("submit", async e => {
       e.preventDefault(); const i = $("#askInput"), q = i.value.trim(); if (!q || !AI) return; i.value = "";
       S.chat.push({role: "user", content: q}); S.chat.push({role: "assistant", content: "Thinking..."}); drawChat();
@@ -583,7 +625,7 @@ window.LendabilityWorkspace = {
       const hist = S.chat.slice(0, -1).slice(-8).map(m => ({role: m.role, content: m.content}));
       while (hist.length && hist[0].role !== "user") hist.shift();
       const last = S.chat[S.chat.length - 1];
-      try { const r = await AI(hist, {advisor: true, file}); last.content = r.text; drawChat(); save(); }
+      try { const r = await AI(hist, {advisor: true, file}); last.content = r.text; drawChat(); save(); if (speakAnswer) speakAnswer(r.text); }
       catch (err) { last.content = err && err.status === 429 ? "You've reached today's advisor limit. Try again tomorrow." : "The advisor is not available right now."; drawChat(); }
     });
     route();

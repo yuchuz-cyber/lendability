@@ -1,5 +1,6 @@
 import { Workspace } from "@/components/Workspace";
 import { createClient } from "@/lib/supabase/server";
+import { voiceEnabled } from "@/lib/voice";
 import { toEnginePrograms, type ProgramRow } from "@/lib/lenders";
 
 export default async function WorkspacePage() {
@@ -11,5 +12,5 @@ export default async function WorkspacePage() {
   ]);
   // If the table is unavailable the workspace falls back to its built-in snapshot.
   const programs = toEnginePrograms(programRows as ProgramRow[] | null);
-  return <Workspace userId={user!.id} initial={data?.state ?? null} aiEnabled={Boolean(process.env.ANTHROPIC_API_KEY)} programs={programs} />;
+  return <Workspace userId={user!.id} initial={data?.state ?? null} aiEnabled={Boolean(process.env.ANTHROPIC_API_KEY)} voiceEnabled={voiceEnabled()} programs={programs} />;
 }

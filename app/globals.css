@@ -145,6 +145,11 @@ details.lesson dd{margin:0}
 .msg.a{align-self:flex-start;background:var(--bg);border:1px solid var(--line);border-bottom-left-radius:4px}
 .ask{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
 .ask input{flex:1}
+.vctl{display:flex;gap:6px;align-items:center}
+.vbtn{border:1px solid var(--line);background:var(--bg);color:inherit;border-radius:99px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer}
+.vbtn.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.vbtn.stop{border-color:#c0392b;color:#c0392b}
+.vbtn[hidden]{display:none}
 .icon{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;width:40px;height:40px;flex:none;display:grid;place-items:center}
 .icon.on{background:var(--risk);color:#fff;border-color:var(--risk)}
 .ai-only,.tts-only,.mic-only{display:none !important}
