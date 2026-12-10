@@ -63,9 +63,12 @@ export function accessFor(
   const billing = opts.billing ?? billingEnabled();
   const plan: Plan = isPlan(profile?.plan) ? profile!.plan as Plan : "trial";
   const ends = profile?.trial_ends_at ? Date.parse(profile.trial_ends_at) : NaN;
-  const trialActive = plan === "trial" && Number.isFinite(ends) && ends > now.getTime();
+  const inTrial = Number.isFinite(ends) && ends > now.getTime();
+  const trialActive = plan === "trial" && inTrial;
   if (!billing) return { plan, billing, trialActive, features: ALL_FEATURES };
   if (plan === "trial") return { plan, billing, trialActive, features: trialActive ? ALL_FEATURES : [] };
+  // Choosing a plan early never takes away what is left of the trial of everything.
+  if (plan !== "canceled" && inTrial) return { plan, billing, trialActive: false, features: ALL_FEATURES };
   return { plan, billing, trialActive: false, features: PLAN_FEATURES[plan] };
 }
 
