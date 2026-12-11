@@ -16,6 +16,7 @@ export function WaitlistForm() {
   if (state === "done") return <p className="ok" role="status" style={{ fontSize: 15 }}>{msg}</p>;
   return (
     <form onSubmit={submit} className="stack" style={{ gap: 12 }}>
+      <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" defaultValue="" style={{ position: "absolute", left: "-10000px", width: 1, height: 1, opacity: 0 }} />
       <div className="fields">
         <label className="f">Email<input id="wl-email" name="email" type="email" required autoComplete="email" placeholder="you@example.com" /></label>
         <label className="f">Loan you need next<select id="wl-type" name="loan_type" defaultValue="flip"><option value="flip">Fix and flip</option><option value="dscr">DSCR rental</option><option value="ground">Ground-up construction</option><option value="unsure">Not sure yet</option></select></label>

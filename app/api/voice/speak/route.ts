@@ -4,7 +4,7 @@ import { speakableText, voiceId, DEFAULT_TTS_MODEL } from "@/lib/voice";
 
 // Text to speech for one advisor answer. Returns MP3; nothing is stored.
 export async function POST(req: Request) {
-  const g = await voiceGate();
+  const g = await voiceGate(req);
   if (!g.ok) return g.res;
   const vid = voiceId();
   if (!vid) return NextResponse.json({ error: "Voice is not configured" }, { status: 503 });

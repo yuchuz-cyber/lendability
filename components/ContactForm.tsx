@@ -19,6 +19,7 @@ export function ContactForm({ email }: { email?: string }) {
   if (state === "done") return <div className="card"><h2>Message received</h2><p className="lede">We reply by email within one business day.</p></div>;
   return (
     <form className="card stack" onSubmit={submit}>
+      <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" defaultValue="" style={{ position: "absolute", left: "-10000px", width: 1, height: 1, opacity: 0 }} />
       <div className="fields">
         <label className="f">Your email<input id="ct-email" name="email" type="email" required defaultValue={email} autoComplete="email" /></label>
         <label className="f">Topic<select id="ct-topic" name="topic" defaultValue={q.get("topic") || "account"}>{TOPICS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>

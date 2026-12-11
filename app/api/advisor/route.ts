@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { accessFor, can } from "@/lib/entitlements";
+import { crossSite } from "@/lib/origin";
 
 const DAILY_LIMIT = 60;
 const SYSTEM = `You are the Lendability advisor, a guide for real estate investors preparing business-purpose fix-and-flip, ground-up construction and DSCR rental loans. Speak like an experienced loan broker: direct, specific, plain words, under 120 words unless asked for more.
@@ -9,6 +10,7 @@ Rules: You give education and document help only. You are not a lender, broker o
 type Msg = { role: "user" | "assistant"; content: string };
 
 export async function POST(req: Request) {
+  if (crossSite(req.headers, req.url)) return NextResponse.json({ error: "Bad request" }, { status: 403 });
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) return NextResponse.json({ error: "Advisor not configured" }, { status: 503 });
   const supabase = await createClient();

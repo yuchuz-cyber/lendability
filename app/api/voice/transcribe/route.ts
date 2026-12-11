@@ -6,7 +6,7 @@ import { audioTypeOk, cleanTranscript, MAX_AUDIO_BYTES, DEFAULT_STT_MODEL } from
 // and dropped; only the transcript comes back, and it goes into the ask box
 // for the investor to check before sending.
 export async function POST(req: Request) {
-  const g = await voiceGate();
+  const g = await voiceGate(req);
   if (!g.ok) return g.res;
   const len = Number(req.headers.get("content-length") || 0);
   if (len > MAX_AUDIO_BYTES) return NextResponse.json({ error: "Recording too long" }, { status: 413 });
