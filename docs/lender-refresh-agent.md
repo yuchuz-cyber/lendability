@@ -25,3 +25,9 @@ Runs every Monday as a scheduled task. Keeps `public.lender_programs` matched to
 5. Summary to Sunny only when something was `updated`, `needs_review`, or flagged. A quiet run sends nothing.
 
 `rate` is the lowest published starting rate as a number (7.75 for "As low as 7.75%"), or null when none is posted; `rate_text` keeps the lender's wording.
+
+## Staleness in the app
+The Lenders tab warns on any program whose `as_of` is more than 14 days old (`STALE_AFTER_DAYS` in `lib/lenders.ts`): "Confirm current terms with the lender before relying on them." A run that leaves programs `unreachable` does not move `as_of`, so the warning appears on its own if the refresh keeps failing.
+
+## Known issue (first run, 2026-12-07)
+All 15 checks came back `unreachable`: the unattended run's web fetches waited on an approval prompt nobody answered. The scheduled task needs automatic approval ("Automatically approve" in the task's settings) for its runs to read lender pages.

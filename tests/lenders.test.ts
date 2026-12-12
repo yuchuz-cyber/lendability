@@ -32,3 +32,19 @@ test("unusable rows are dropped and order follows sort_order", () => {
   assert.deepEqual(out.map(p => p.program), ["A", "B"]);
   assert.deepEqual(toEnginePrograms(null), []);
 });
+
+import { ageInDays, isStale, STALE_AFTER_DAYS } from "../lib/lenders.ts";
+
+test("terms older than two weeks are flagged stale", () => {
+  const now = new Date(Date.UTC(2026, 11, 12, 15));
+  assert.equal(STALE_AFTER_DAYS, 14);
+  assert.equal(ageInDays("2026-12-12", now), 0);
+  assert.equal(ageInDays("2026-11-28", now), 14);
+  assert.equal(isStale("2026-11-28", now), false);
+  assert.equal(isStale("2026-11-27", now), true);
+  assert.equal(isStale("not a date", now), true);
+  const [fresh] = toEnginePrograms([row({ as_of: "2026-12-07" })], now);
+  const [old] = toEnginePrograms([row({ as_of: "2026-11-24" })], now);
+  assert.equal(fresh.stale, false);
+  assert.equal(old.stale, true);
+});
