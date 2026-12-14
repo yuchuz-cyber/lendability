@@ -2,10 +2,9 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseConfigured } from "@/lib/config";
 import { crossSite, trapped } from "@/lib/origin";
+import { scrubTicket } from "@/lib/ticketscrub";
 
 const TOPICS = ["account", "billing", "cancel", "credit_report", "privacy", "bug", "other"];
-// Strip anything that looks like an SSN or a long account number before storing a ticket.
-const scrub = (s: string) => s.replace(/\b\d{3}[-\s]?\d{2}[-\s]?\d{4}\b/g, "[removed]").replace(/\b(?:\d[-\s]?){8,19}\b/g, "[removed]");
 
 export async function POST(req: Request) {
   if (crossSite(req.headers, req.url)) return NextResponse.json({ error: "Bad request" }, { status: 403 });
@@ -13,7 +12,8 @@ export async function POST(req: Request) {
   const b = await req.json().catch(() => ({}));
   if (trapped(b)) return NextResponse.json({ ok: true });
   const email = String(b.email || "").trim().toLowerCase();
-  const message = scrub(String(b.message || "").trim()).slice(0, 5000);
+  // Strip anything shaped like an SSN, a date of birth or an account number before storing a ticket.
+  const message = scrubTicket(String(b.message || "").trim()).slice(0, 5000);
   const topic = TOPICS.includes(b.topic) ? b.topic : "other";
   if (!/^\S+@\S+\.\S+$/.test(email)) return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
   if (message.length < 5) return NextResponse.json({ error: "Tell us a little more." }, { status: 400 });

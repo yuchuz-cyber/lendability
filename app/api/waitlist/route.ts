@@ -10,7 +10,8 @@ export async function POST(req: Request) {
   if (trapped(b)) return NextResponse.json({ ok: true });
   const email = String(b.email || "").trim().toLowerCase();
   if (!/^\S+@\S+\.\S+$/.test(email) || email.length > 254) return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
-  const state = String(b.state || "").trim().toUpperCase().slice(0, 2) || null;
+  const st = String(b.state || "").trim().toUpperCase();
+  const state = /^[A-Z]{2}$/.test(st) ? st : null;
   const loan_type = ["flip", "dscr", "ground", "unsure"].includes(b.loan_type) ? b.loan_type : null;
   const supabase = await createClient();
   const { error } = await supabase.from("waitlist").insert({ email, state, loan_type });
