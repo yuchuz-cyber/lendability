@@ -48,3 +48,12 @@ test("terms older than two weeks are flagged stale", () => {
   assert.equal(fresh.stale, false);
   assert.equal(old.stale, true);
 });
+
+test("after a partial refresh, only programs the agent could not confirm show the warning", () => {
+  const now = new Date(Date.UTC(2026, 11, 15, 12));
+  const out = toEnginePrograms([
+    row({ program: "Confirmed", as_of: "2026-12-14", sort_order: 1 }),
+    row({ program: "Needs review", as_of: "2026-11-24", sort_order: 2 })
+  ], now);
+  assert.deepEqual(out.map(p => [p.program, p.stale]), [["Confirmed", false], ["Needs review", true]]);
+});
