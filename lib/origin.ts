@@ -19,3 +19,6 @@ export function trapped(body: unknown): boolean {
   const v = (body as Record<string, unknown>)[HONEYPOT];
   return typeof v === "string" && v.trim() !== "";
 }
+
+// SQLSTATE raised by the database throttle on the public forms (migration 0006).
+export const THROTTLED = "LD429";

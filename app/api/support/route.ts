@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseConfigured } from "@/lib/config";
-import { crossSite, trapped } from "@/lib/origin";
+import { crossSite, trapped, THROTTLED } from "@/lib/origin";
 import { scrubTicket } from "@/lib/ticketscrub";
 
 const TOPICS = ["account", "billing", "cancel", "credit_report", "privacy", "bug", "other"];
@@ -20,6 +20,7 @@ export async function POST(req: Request) {
   const supabase = await createClient();
   const user = (await supabase.auth.getUser()).data.user;
   const { error } = await supabase.from("support_tickets").insert({ email, topic, message, user_id: user?.id ?? null });
+  if (error?.code === THROTTLED) return NextResponse.json({ error: "We've received several messages from you in the last hour. We'll reply soon; try again later if it's new." }, { status: 429 });
   if (error) return NextResponse.json({ error: "That didn't send. Email support@lendability.app instead." }, { status: 500 });
   return NextResponse.json({ ok: true });
 }
