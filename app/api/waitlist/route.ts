@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseConfigured } from "@/lib/config";
-import { crossSite, trapped } from "@/lib/origin";
+import { crossSite, trapped, THROTTLED } from "@/lib/origin";
 
 export async function POST(req: Request) {
   if (crossSite(req.headers, req.url)) return NextResponse.json({ error: "Bad request" }, { status: 403 });
@@ -15,6 +15,7 @@ export async function POST(req: Request) {
   const loan_type = ["flip", "dscr", "ground", "unsure"].includes(b.loan_type) ? b.loan_type : null;
   const supabase = await createClient();
   const { error } = await supabase.from("waitlist").insert({ email, state, loan_type });
+  if (error?.code === THROTTLED) return NextResponse.json({ error: "Lots of sign-ups right now. Try again in a few minutes." }, { status: 429 });
   if (error && error.code !== "23505") return NextResponse.json({ error: "That didn't go through. Try again in a minute." }, { status: 500 });
   return NextResponse.json({ ok: true });
 }
