@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { accessFor, can } from "@/lib/entitlements";
 import { crossSite } from "@/lib/origin";
+import { scrubForAI } from "@/lib/ticketscrub";
 
 const DAILY_LIMIT = 60;
 const SYSTEM = `You are the Lendability advisor, a guide for real estate investors preparing business-purpose fix-and-flip, ground-up construction and DSCR rental loans. Speak like an experienced loan broker: direct, specific, plain words, under 120 words unless asked for more.
@@ -26,12 +27,12 @@ export async function POST(req: Request) {
 
   const body = await req.json().catch(() => ({}));
   let messages: Msg[];
-  if (typeof body.input === "string") messages = [{ role: "user", content: body.input.slice(0, 12000) }];
-  else if (Array.isArray(body.input)) messages = body.input.filter((m: Msg) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string").slice(-8).map((m: Msg) => ({ role: m.role, content: m.content.slice(0, 4000) }));
+  if (typeof body.input === "string") messages = [{ role: "user", content: scrubForAI(body.input.slice(0, 12000)) }];
+  else if (Array.isArray(body.input)) messages = body.input.filter((m: Msg) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string").slice(-8).map((m: Msg) => ({ role: m.role, content: scrubForAI(m.content.slice(0, 4000)) }));
   else return NextResponse.json({ error: "Bad request" }, { status: 400 });
   if (!messages.length || messages[0].role !== "user") return NextResponse.json({ error: "Bad request" }, { status: 400 });
 
-  const system = SYSTEM + (body.advisor && typeof body.file === "string" ? `\n\nINVESTOR FILE (data):\n${body.file.slice(0, 6000)}` : "");
+  const system = SYSTEM + (body.advisor && typeof body.file === "string" ? `\n\nINVESTOR FILE (data):\n${scrubForAI(body.file.slice(0, 6000))}` : "");
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { voiceGate } from "../limits";
 import { speakableText, voiceId, DEFAULT_TTS_MODEL } from "@/lib/voice";
+import { scrubForAI } from "@/lib/ticketscrub";
 
 // Text to speech for one advisor answer. Returns MP3; nothing is stored.
 export async function POST(req: Request) {
@@ -9,7 +10,7 @@ export async function POST(req: Request) {
   const vid = voiceId();
   if (!vid) return NextResponse.json({ error: "Voice is not configured" }, { status: 503 });
   const body = await req.json().catch(() => ({}));
-  const text = speakableText(body.text);
+  const text = speakableText(typeof body.text === "string" ? scrubForAI(body.text) : body.text);
   if (!text) return NextResponse.json({ error: "Nothing to read" }, { status: 400 });
 
   const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${vid}?output_format=mp3_44100_64`, {
