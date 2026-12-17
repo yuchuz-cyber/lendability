@@ -24,3 +24,21 @@ export function scrubTicket(input: unknown): string {
     .replace(SSN, REMOVED)
     .replace(ACCOUNT, REMOVED);
 }
+
+// The advisor sends the investor's questions and file summary to the AI
+// provider. The information security program lists SSNs, dates of birth and
+// account numbers as prohibited data and promises only the minimum necessary
+// goes to the provider, so the same shapes are removed before the call.
+// One difference from tickets: US phone numbers (215-555-0134, (215) 555-0134)
+// are kept, because letters the advisor drafts may need the investor's number.
+const PHONE = /^(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]\d{3}[-.\s]\d{4}$/;
+const ACCOUNT_OR_PHONE = /(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]\d{3}[-.\s]\d{4}\b|\b\d(?:[-\s]?\d){7,18}\b/g;
+
+export function scrubForAI(input: unknown): string {
+  return String(input ?? "")
+    .replace(DOB_NUMERIC, REMOVED)
+    .replace(DOB_ISO, REMOVED)
+    .replace(DOB_WORDS, REMOVED)
+    .replace(SSN, REMOVED)
+    .replace(ACCOUNT_OR_PHONE, m => (PHONE.test(m) ? m : REMOVED));
+}
