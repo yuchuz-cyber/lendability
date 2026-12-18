@@ -7,6 +7,7 @@ export async function middleware(request: NextRequest) {
   const protectedPath = request.nextUrl.pathname.startsWith("/app");
   if (!url || !key) {
     if (protectedPath) return NextResponse.redirect(new URL("/login?setup=1", request.url));
+    if (process.env.NEXT_PUBLIC_APP_ENV !== "production") response.headers.set("X-Robots-Tag", "noindex, nofollow");
     return response;
   }
   const supabase = createServerClient(url, key, {
