@@ -8,6 +8,8 @@ Production deploys happen only with Sunny's written approval. This page is the o
   already on main was edited, if migration numbers have a gap, or if code reads a setting that isn't listed
   in `lib/release.ts` (so nothing new reaches production unset by accident).
 - `npm test` and `npm run build` pass on staging; `npm run smoke -- https://lendability-git-staging-yuchuz-7430.vercel.app` passes.
+- `npm run isolation-check -- https://cjpdkkjpjeyygaldosng.supabase.co <staging publishable key>` passes: an
+  anonymous visitor sees 0 rows in every private table, only active lender programs, and no files.
 - lendability-prod already has 0001 to 0004 (applied Dec 4). Raise `--prod-applied` each time more are applied.
 
 ## 2. Production settings (Vercel, Production environment)
@@ -19,7 +21,8 @@ verified and the voice advisor is approved; without them every account has every
 ## 3. Release, in this order
 1. Merge staging into main (with Sunny's written approval). Vercel builds production from main.
 2. Apply the pending migrations to lendability-prod in the order the release check printed, then run the
-   Supabase security advisor on prod.
+   Supabase security advisor on prod, then
+   `npm run isolation-check -- https://gvkwflghuscxygfnttly.supabase.co <prod publishable key>` (read-only).
 3. `npm run smoke -- https://lendability.app --prod` (needs DNS pointed at Vercel and the Supabase prod
    Site URL and Redirect URLs set to https://lendability.app).
 4. Record the commit, migrations applied and smoke result in Wrike (Fix beta issues and ship the launch build).
