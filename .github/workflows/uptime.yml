@@ -1,0 +1,59 @@
+# Hourly uptime check of /api/health (read-only). Opens one GitHub issue labeled
+# "uptime" when the site is down and closes it when the site is back, so whoever
+# watches the repo gets GitHub's notification email. Idle until the repository
+# variable UPTIME_URL is set (e.g. https://lendability.app after DNS points at
+# Vercel). Optional variable UPTIME_ENV (e.g. production). Uses only the built-in
+# GITHUB_TOKEN; about 1 minute per run, 720 runs a month, inside the free minutes.
+name: uptime
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+jobs:
+  check:
+    if: vars.UPTIME_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Probe /api/health
+        id: probe
+        env:
+          TARGET: ${{ vars.UPTIME_URL }}
+          EXPECT_ENV: ${{ vars.UPTIME_ENV }}
+        run: |
+          set +e
+          if [ -n "$EXPECT_ENV" ]; then
+            line=$(node --experimental-strip-types scripts/uptime.ts "$TARGET" --env "$EXPECT_ENV")
+          else
+            line=$(node --experimental-strip-types scripts/uptime.ts "$TARGET")
+          fi
+          code=$?
+          echo "$line"
+          if [ $code -eq 2 ]; then exit 2; fi
+          echo "up=$([ $code -eq 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "line=$line" >> "$GITHUB_OUTPUT"
+      - name: Open or close the alert issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET: ${{ vars.UPTIME_URL }}
+          UP: ${{ steps.probe.outputs.up }}
+          LINE: ${{ steps.probe.outputs.line }}
+        run: |
+          gh label create uptime --color B60205 --description "Site down alert" 2>/dev/null || true
+          open=$(gh issue list --label uptime --state open --json number --jq '.[0].number // empty')
+          if [ "$UP" = "false" ] && [ -z "$open" ]; then
+            printf 'Uptime check failed after one retry at %s.\n\n`%s`\n\nRunbook: docs/uptime.md\n' "$(date -u +%FT%TZ)" "$LINE" > body.md
+            gh issue create --label uptime --title "Site down: $TARGET" --body-file body.md
+          elif [ "$UP" = "true" ] && [ -n "$open" ]; then
+            gh issue close "$open" --comment "Back up at $(date -u +%FT%TZ): \`$LINE\`"
+          fi
