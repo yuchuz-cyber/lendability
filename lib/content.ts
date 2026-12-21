@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { marked } from "marked";
+import { SHOW_PRICING } from "./config";
 
 export type Page = { slug: string; title: string; summary: string; html: string };
 
@@ -16,5 +17,5 @@ function load(dir: string, slug: string): Page | null {
 }
 export const legalPage = (slug: string) => load("legal", slug);
 export const helpPage = (slug: string) => load("help", slug);
-export const HELP_ORDER = ["getting-started", "faq", "plans", "cancel", "credit-report", "security", "account", "lenders"];
+export const HELP_ORDER = ["getting-started", "faq", "plans", "cancel", "credit-report", "security", "account", "lenders"].filter(s => SHOW_PRICING || s !== "plans");
 export const helpIndex = () => HELP_ORDER.map(s => load("help", s)).filter((p): p is Page => Boolean(p));

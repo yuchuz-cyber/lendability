@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { DocList } from "@/components/DocList";
 import { createClient } from "@/lib/supabase/server";
-import { PLANS, SUPPORT_EMAIL } from "@/lib/config";
+import { PLANS, SHOW_PRICING, SUPPORT_EMAIL } from "@/lib/config";
 import { accessFor } from "@/lib/entitlements";
 import { billingReady, customerSubscriptions, liveSubscription } from "@/lib/billing";
 
@@ -51,7 +51,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
           </form>))}
         </div>}
         {ready && !subscribed && <p className="note">Monthly plans renew until you cancel. {access.trialActive ? "If you choose a monthly plan now, your first payment is when your free trial ends. Per file is charged right away. " : ""}<Link href="/help/plans">How plans work</Link> · <Link href="/help/cancel">How to cancel</Link></p>}
-        {!access.billing && <p className="note">Paid plans open at launch. During the soft launch your trial includes every feature and no card is on file, so there is nothing to cancel or be charged. <Link href="/help/plans">How plans work</Link> · <Link href="/help/cancel">How to cancel</Link></p>}
+        {!access.billing && <p className="note">Paid plans open at launch. During the soft launch your trial includes every feature and no card is on file, so there is nothing to cancel or be charged. {SHOW_PRICING && <><Link href="/help/plans">How plans work</Link> · </>}<Link href="/help/cancel">How to cancel</Link></p>}
       </div>
       <div className="card stack">
         <h2>My documents</h2>

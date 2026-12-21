@@ -1,6 +1,8 @@
 export const APP_ENV = process.env.NEXT_PUBLIC_APP_ENV || "staging";
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 export const SUPPORT_EMAIL = "support@lendability.app";
+// Test site: pricing is hidden everywhere public. Set to true when paid plans are announced.
+export const SHOW_PRICING = false;
 export const TERMS_VERSION = "2026-12-31";
 export const supabaseConfigured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 export const PLANS = [

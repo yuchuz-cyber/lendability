@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Brand } from "./Brand";
-import { APP_ENV, SUPPORT_EMAIL } from "@/lib/config";
+import { APP_ENV, SHOW_PRICING, SUPPORT_EMAIL } from "@/lib/config";
 
 export function EnvBar() {
   if (APP_ENV === "production") return null;
@@ -14,10 +14,10 @@ export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
       <div className="wrap">
         <Brand />
         <nav aria-label="Main">
-          <Link href="/#pricing">Pricing</Link>
+          {SHOW_PRICING && <Link href="/#pricing">Pricing</Link>}
           <Link href="/help">Help</Link>
           {signedIn ? <Link className="btn sm" style={{ color: "var(--accent-ink)" }} href="/app">Open my workspace</Link>
-            : <><Link href="/login">Log in</Link><Link className="btn sm" style={{ color: "var(--accent-ink)" }} href="/#waitlist">Join the waitlist</Link></>}
+            : <><Link href="/login">Log in</Link><Link className="btn sm" style={{ color: "var(--accent-ink)" }} href="/#waitlist">Join the Waiting List</Link></>}
         </nav>
       </div>
     </header>

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { SiteHeader, SiteFooter } from "@/components/SiteChrome";
 import { WaitlistForm } from "@/components/WaitlistForm";
-import { PLANS, supabaseConfigured } from "@/lib/config";
+import { PLANS, SHOW_PRICING, supabaseConfigured } from "@/lib/config";
 import { createClient } from "@/lib/supabase/server";
 
 const FEATS = [
@@ -40,7 +40,7 @@ export default async function Home() {
             <h1 style={{ fontSize: "clamp(30px,6vw,46px)" }}>Get lender-ready before you apply.</h1>
             <p style={{ marginTop: 10, maxWidth: "52ch" }}>Lendability shows real estate investors what a lender will see, builds the loan package, finds lenders that fit, and tracks the file from submission to closing.</p>
             <div className="hero-cta">
-              <a className="btn lg onslab" href="#waitlist" style={{ textDecoration: "none" }}>Join the waitlist</a>
+              <a className="btn lg onslab" href="#waitlist" style={{ textDecoration: "none" }}>Join the Waiting List</a>
               <Link className="btn lg ghost onslab" href={signedIn ? "/app" : "/login"} style={{ textDecoration: "none" }}>{signedIn ? "Open my workspace" : "Log in"}</Link>
             </div>
           </div>
@@ -64,7 +64,7 @@ export default async function Home() {
           <p className="lede">Upload a copy of your own credit report instead. Before anything leaves your device, Lendability blacks out your Social Security number, date of birth and account numbers, and you see every page before it is saved. <Link href="/security">How we protect your data</Link></p>
         </section>
 
-        <section id="pricing">
+        {SHOW_PRICING && <section id="pricing">
           <span className="eyebrow">Pricing</span>
           <h2 style={{ margin: "4px 0 4px" }}>Paid by you, never by a lender</h2>
           <p className="lede" style={{ marginBottom: 12 }}>Lendability takes no lender fees, so the advice has no one else to please. Every plan starts with a 14-day free trial of everything. <Link href="/help/plans">How plans work</Link></p>
@@ -75,11 +75,11 @@ export default async function Home() {
               <ul>{p.feats.map(f => <li key={f}>{f}</li>)}</ul>
             </div>))}
           </div>
-        </section>
+        </section>}
 
         <section id="waitlist" className="card stack">
           <span className="eyebrow">Soft launch December 31, 2026</span>
-          <h2>Join the waitlist</h2>
+          <h2>Join the Waiting List</h2>
           <p className="lede">We are opening Lendability to a small group first. Tell us what you&apos;re financing and we&apos;ll email you when your spot opens.</p>
           <WaitlistForm />
           <p className="note">By joining you agree to receive launch emails. Unsubscribe any time. See our <Link href="/privacy">privacy policy</Link>.</p>
