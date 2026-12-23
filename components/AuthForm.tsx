@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { TERMS_VERSION } from "@/lib/config";
+import { safeNext } from "@/lib/safe-next";
 
 type Mode = "login" | "signup" | "forgot" | "update";
 
@@ -17,7 +18,7 @@ const TITLES: Record<Mode, [string, string]> = {
 export function AuthForm({ mode, configured }: { mode: Mode; configured: boolean }) {
   const router = useRouter();
   const params = useSearchParams();
-  const next = params.get("next")?.startsWith("/app") ? params.get("next")! : "/app";
+  const next = safeNext(params.get("next"), "/app", ["/app"]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(params.get("error") ? "That link has expired or was already used. Request a new one." : "");
   const [ok, setOk] = useState("");
