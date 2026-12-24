@@ -50,6 +50,19 @@ test("every API route is guarded", () => {
   assert.deepEqual(unguarded.map((p) => relative(api, p)), []);
 });
 
+// Route handlers outside app/api (sign-in callback, sign-out) are covered too:
+// any handler that changes state (POST, PUT, PATCH, DELETE) must check the origin.
+const appDir = join(import.meta.dirname, "..", "app");
+const allRoutes = walk(appDir).filter((p) => !p.startsWith(api));
+
+test("state-changing route handlers outside app/api are guarded", () => {
+  assert.ok(allRoutes.some((p) => p.endsWith(join("auth", "signout", "route.ts"))), "sign-out route found");
+  const writes = allRoutes.filter((p) => /export\s+(async\s+)?function\s+(POST|PUT|PATCH|DELETE)\b/.test(readFileSync(p, "utf8")));
+  assert.ok(writes.length >= 1, `found ${writes.length} state-changing handlers`);
+  const unguarded = writes.filter((p) => !/crossSite\(/.test(readFileSync(p, "utf8")));
+  assert.deepEqual(unguarded.map((p) => relative(appDir, p)), []);
+});
+
 test("shared gates check the origin", () => {
   assert.match(readFileSync(join(api, "voice", "limits.ts"), "utf8"), /crossSite\(req\.headers, req\.url\)/);
   assert.match(readFileSync(join(api, "billing", "gate.ts"), "utf8"), /from !== origin/);
