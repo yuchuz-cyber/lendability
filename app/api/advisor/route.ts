@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { accessFor, can } from "@/lib/entitlements";
 import { crossSite } from "@/lib/origin";
 import { scrubForAI } from "@/lib/ticketscrub";
+import { readJson, BODY_LIMITS, TOO_LARGE } from "@/lib/body";
 
 const DAILY_LIMIT = 60;
 const SYSTEM = `You are the Lendability advisor, a guide for real estate investors preparing business-purpose fix-and-flip, ground-up construction and DSCR rental loans. Speak like an experienced loan broker: direct, specific, plain words, under 120 words unless asked for more.
@@ -25,7 +26,9 @@ export async function POST(req: Request) {
   const { count } = await supabase.from("activity_log").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("action", "ai_call").gte("created_at", since);
   if ((count ?? 0) >= DAILY_LIMIT) return NextResponse.json({ error: "Daily limit reached" }, { status: 429 });
 
-  const body = await req.json().catch(() => ({}));
+  const parsed = await readJson(req, BODY_LIMITS.advisor);
+  if (!parsed.ok && parsed.status === 413) return NextResponse.json({ error: TOO_LARGE }, { status: 413 });
+  const body = (parsed.ok && parsed.data && typeof parsed.data === "object" ? parsed.data : {}) as Record<string, any>;
   let messages: Msg[];
   if (typeof body.input === "string") messages = [{ role: "user", content: scrubForAI(body.input.slice(0, 12000)) }];
   else if (Array.isArray(body.input)) messages = body.input.filter((m: Msg) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string").slice(-8).map((m: Msg) => ({ role: m.role, content: scrubForAI(m.content.slice(0, 4000)) }));

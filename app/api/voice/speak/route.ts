@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { voiceGate } from "../limits";
 import { speakableText, voiceId, DEFAULT_TTS_MODEL } from "@/lib/voice";
 import { scrubForAI } from "@/lib/ticketscrub";
+import { readJson, BODY_LIMITS, TOO_LARGE } from "@/lib/body";
 
 // Text to speech for one advisor answer. Returns MP3; nothing is stored.
 export async function POST(req: Request) {
@@ -9,7 +10,9 @@ export async function POST(req: Request) {
   if (!g.ok) return g.res;
   const vid = voiceId();
   if (!vid) return NextResponse.json({ error: "Voice is not configured" }, { status: 503 });
-  const body = await req.json().catch(() => ({}));
+  const parsed = await readJson(req, BODY_LIMITS.speak);
+  if (!parsed.ok && parsed.status === 413) return NextResponse.json({ error: TOO_LARGE }, { status: 413 });
+  const body = (parsed.ok && parsed.data && typeof parsed.data === "object" ? parsed.data : {}) as Record<string, any>;
   const text = speakableText(typeof body.text === "string" ? scrubForAI(body.text) : body.text);
   if (!text) return NextResponse.json({ error: "Nothing to read" }, { status: 400 });
 
