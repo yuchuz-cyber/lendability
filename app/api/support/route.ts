@@ -3,13 +3,16 @@ import { createClient } from "@/lib/supabase/server";
 import { supabaseConfigured } from "@/lib/config";
 import { crossSite, trapped, THROTTLED } from "@/lib/origin";
 import { scrubTicket } from "@/lib/ticketscrub";
+import { readJson, BODY_LIMITS, TOO_LARGE } from "@/lib/body";
 
 const TOPICS = ["account", "billing", "cancel", "credit_report", "privacy", "bug", "other"];
 
 export async function POST(req: Request) {
   if (crossSite(req.headers, req.url)) return NextResponse.json({ error: "Bad request" }, { status: 403 });
   if (!supabaseConfigured) return NextResponse.json({ error: "Email support@lendability.app for now." }, { status: 503 });
-  const b = await req.json().catch(() => ({}));
+  const parsed = await readJson(req, BODY_LIMITS.support);
+  if (!parsed.ok && parsed.status === 413) return NextResponse.json({ error: TOO_LARGE }, { status: 413 });
+  const b = (parsed.ok && parsed.data && typeof parsed.data === "object" ? parsed.data : {}) as Record<string, any>;
   if (trapped(b)) return NextResponse.json({ ok: true });
   const email = String(b.email || "").trim().toLowerCase();
   // Strip anything shaped like an SSN, a date of birth or an account number before storing a ticket.
