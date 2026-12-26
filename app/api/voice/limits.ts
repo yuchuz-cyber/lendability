@@ -3,11 +3,19 @@ import { createClient } from "@/lib/supabase/server";
 import { accessFor, can } from "@/lib/entitlements";
 import { voiceEnabled, VOICE_DAILY_LIMIT } from "@/lib/voice";
 import { crossSite } from "@/lib/origin";
+import { reserveCall } from "@/lib/usage";
 
 type Gate = { ok: true; supabase: Awaited<ReturnType<typeof createClient>>; userId: string } | { ok: false; res: NextResponse };
 
+// Counts one voice call before the caller makes it (see lib/usage.ts).
+export async function reserveVoice(g: { supabase: Awaited<ReturnType<typeof createClient>>; userId: string }, meta: { kind: string } & Record<string, unknown>): Promise<NextResponse | null> {
+  const slot = await reserveCall(g.supabase, g.userId, "voice_call", VOICE_DAILY_LIMIT, meta);
+  return slot.ok ? null : NextResponse.json({ error: slot.status === 429 ? "Daily limit reached" : "Voice unavailable" }, { status: slot.status });
+}
+
 // Same checks as the text advisor: feature on, signed in, plan includes the
-// advisor, and under the daily cap. Voice calls are counted separately.
+// advisor, and under the daily cap. Voice calls are counted separately; the
+// route reserves its call with reserveVoice right before calling ElevenLabs.
 export async function voiceGate(req: Request): Promise<Gate> {
   if (crossSite(req.headers, req.url)) return { ok: false, res: NextResponse.json({ error: "Bad request" }, { status: 403 }) };
   if (!voiceEnabled()) return { ok: false, res: NextResponse.json({ error: "Voice is not turned on" }, { status: 503 }) };
