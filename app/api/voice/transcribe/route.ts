@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { voiceGate } from "../limits";
+import { voiceGate, reserveVoice } from "../limits";
 import { audioTypeOk, cleanTranscript, MAX_AUDIO_BYTES, DEFAULT_STT_MODEL } from "@/lib/voice";
 
 // Speech to text for one spoken question. The audio is passed to ElevenLabs
@@ -16,6 +16,8 @@ export async function POST(req: Request) {
   if (audio.size > MAX_AUDIO_BYTES) return NextResponse.json({ error: "Recording too long" }, { status: 413 });
   if (!audioTypeOk(audio.type)) return NextResponse.json({ error: "Unsupported audio" }, { status: 415 });
 
+  const capped = await reserveVoice(g, { kind: "transcribe", bytes: audio.size });
+  if (capped) return capped;
   const out = new FormData();
   out.append("model_id", process.env.ELEVENLABS_STT_MODEL || DEFAULT_STT_MODEL);
   out.append("file", audio, "question");
@@ -25,7 +27,7 @@ export async function POST(req: Request) {
     headers: { "xi-api-key": process.env.ELEVENLABS_API_KEY! },
     body: out
   });
-  await g.supabase.from("activity_log").insert({ user_id: g.userId, action: "voice_call", meta: { kind: "transcribe", bytes: audio.size, ok: r.ok } });
+  if (!r.ok) await g.supabase.from("activity_log").insert({ user_id: g.userId, action: "voice_call_failed", meta: { kind: "transcribe", status: r.status } });
   if (!r.ok) return NextResponse.json({ error: "Voice unavailable" }, { status: 502 });
   const j = await r.json().catch(() => ({}));
   return NextResponse.json({ text: cleanTranscript(j.text) });
